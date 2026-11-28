@@ -1,5 +1,6 @@
-using Microsoft.AspNetCore.Mvc;
+using backend.Dtos;
 using backend.Services;
+using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers;
 
@@ -8,16 +9,119 @@ namespace backend.Controllers;
 public class RequestsController : ControllerBase
 {
     private readonly IRequestService _requestService;
+    private readonly ILogger<RequestsController> _logger;
 
-    public RequestsController(IRequestService requestService)
+    public RequestsController(IRequestService requestService, ILogger<RequestsController> logger)
     {
         _requestService = requestService;
+        _logger = logger;
     }
 
-    // GET /api/requests - заготовка для ЛР8
+    // GET /api/requests - список. Пустой = 200 и [], не 404
     [HttpGet]
     public IActionResult Get()
     {
-        return Ok(new[] { new { id = 1, title = "Заглушка для ЛР7" } });
+        try
+        {
+            return Ok(_requestService.GetAll());
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "GetAll failed; error={ErrorType}", ex.GetType().Name);
+            return Problem(statusCode: 500, title: "Не удалось получить список заявок");
+        }
+    }
+
+    // GET /api/requests/{id} - одна запись. Нет id = 404
+    [HttpGet("{id:int}")]
+    public IActionResult GetById(int id)
+    {
+        try
+        {
+            var result = _requestService.GetById(id);
+            if (result == null)
+            {
+                return Problem(statusCode: 404, title: $"Заявка с id={id} не найдена");
+            }
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "GetById failed; id={Id}; error={ErrorType}", id, ex.GetType().Name);
+            return Problem(statusCode: 500, title: "Не удалось получить заявку");
+        }
+    }
+
+    // POST /api/requests - создать. 201 + id, number, status: New
+    [HttpPost]
+    public IActionResult Create([FromBody] CreateRequestRequest dto)
+    {
+        try
+        {
+            // Учебный сбой для скрина лога (временно раскомментируй):
+            // throw new InvalidOperationException("Учебный сбой для доказательства лога");
+
+            var result = _requestService.Create(dto);
+            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+        }
+        catch (BadRequestException ex)
+        {
+            _logger.LogWarning("Create rejected; title={Title}; reason={Reason}", dto.Title, ex.Message);
+            return Problem(statusCode: 400, title: "Проверьте поля формы", detail: ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "CreateRequest failed; title={Title}; error={ErrorType}", dto.Title, ex.GetType().Name);
+            return Problem(statusCode: 500, title: "Не удалось создать заявку");
+        }
+    }
+
+    // PATCH /api/requests/{id}/assignee - назначить исполнителя
+    [HttpPatch("{id:int}/assignee")]
+    public IActionResult Assign(int id, [FromBody] AssigneeRequest dto)
+    {
+        try
+        {
+            var result = _requestService.Assign(id, dto);
+            return Ok(result);
+        }
+        catch (NotFoundException)
+        {
+            return Problem(statusCode: 404, title: $"Заявка с id={id} не найдена");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Assign failed; id={Id}; error={ErrorType}", id, ex.GetType().Name);
+            return Problem(statusCode: 500, title: "Не удалось назначить исполнителя");
+        }
+    }
+
+    // PATCH /api/requests/{id}/status - сменить статус. 409 если нет исполнителя
+    [HttpPatch("{id:int}/status")]
+    public IActionResult ChangeStatus(int id, [FromBody] StatusRequest dto)
+    {
+        try
+        {
+            var result = _requestService.ChangeStatus(id, dto);
+            return Ok(result);
+        }
+        catch (NotFoundException)
+        {
+            return Problem(statusCode: 404, title: $"Заявка с id={id} не найдена");
+        }
+        catch (BadRequestException ex)
+        {
+            return Problem(statusCode: 400, title: "Недопустимый статус", detail: ex.Message);
+        }
+        catch (ConflictException ex)
+        {
+            _logger.LogWarning("Status change conflict; id={Id}; reason={Reason}", id, ex.Message);
+            return Problem(statusCode: 409, title: "Нарушение правила процесса", detail: ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "ChangeStatus failed; id={Id}; error={ErrorType}", id, ex.GetType().Name);
+            return Problem(statusCode: 500, title: "Не удалось изменить статус");
+        }
     }
 }

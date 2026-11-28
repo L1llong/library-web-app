@@ -1,6 +1,13 @@
+using backend.Dtos;
+using backend.Models;
+
 namespace backend.Services;
 
 public interface IRequestService
 {
-    // Методы будут добавлены в ЛР8
+    List<RequestResponse> GetAll();
+    RequestResponse? GetById(int id);
+    RequestResponse Create(CreateRequestRequest dto);
+    RequestResponse Assign(int id, AssigneeRequest dto);
+    RequestResponse ChangeStatus(int id, StatusRequest dto);
 }

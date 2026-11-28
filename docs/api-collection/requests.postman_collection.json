@@ -1,0 +1,164 @@
+{
+    "info": {
+        "_postman_id": "library-web-app-lr8",
+        "name": "АИС БиблиоКонтроль - ЛР8",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "1. Успешное создание (201)",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"title\": \"Война и мир\",\n  \"bookId\": 5,\n  \"description\": \"Классика русской литературы для курсовой\"\n}"
+                },
+                "url": {
+                    "raw": "http://localhost:5000/api/requests",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5000",
+                    "path": [
+                        "api",
+                        "requests"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "2. Короткий title (400)",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"title\": \"abc\",\n  \"bookId\": 5,\n  \"description\": \"Короткая тема для проверки валидации\"\n}"
+                },
+                "url": {
+                    "raw": "http://localhost:5000/api/requests",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5000",
+                    "path": [
+                        "api",
+                        "requests"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "3. Несуществующий id (404)",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "http://localhost:5000/api/requests/999999",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5000",
+                    "path": [
+                        "api",
+                        "requests",
+                        "999999"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "4. Статус без исполнителя (409)",
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"status\": \"InProgress\"\n}"
+                },
+                "url": {
+                    "raw": "http://localhost:5000/api/requests/1/status",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5000",
+                    "path": [
+                        "api",
+                        "requests",
+                        "1",
+                        "status"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "5. Назначение исполнителя (200)",
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"assigneeUserId\": 5\n}"
+                },
+                "url": {
+                    "raw": "http://localhost:5000/api/requests/1/assignee",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5000",
+                    "path": [
+                        "api",
+                        "requests",
+                        "1",
+                        "assignee"
+                    ]
+                }
+            }
+        },
+        {
+            "name": "6. Список всех заявок (200)",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "http://localhost:5000/api/requests",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5000",
+                    "path": [
+                        "api",
+                        "requests"
+                    ]
+                }
+            }
+        }
+    ]
+}
