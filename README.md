@@ -51,3 +51,22 @@ dotnet run
 - `/health` проверяет только, что процесс сервера жив. Он не принимает данные записи и не доказывает, что создание записи работает;
 - `GET /api/bookings` пока всегда отвечает пустым списком `[]`. Настоящее создание записи (`POST /api/bookings`) и проверка полей появятся в ЛР8;
 - клиент Vue к серверу ещё не подключён (по-прежнему работает на mock), стыковка - в ЛР12.
+
+## База данных (PostgreSQL)
+
+### Установка и запуск
+
+1. Установить PostgreSQL (рекомендуется Postgres.app на macOS).
+2. Запустить сервер, создать учебную базу:
+   ```
+   psql -d postgres -c "CREATE DATABASE bibliocontrol;"
+   ```
+3. Применить схему и заполнить данными:
+```
+   psql -d bibliocontrol -f db/schema.sql
+   psql -d bibliocontrol -f db/seed.sql
+```
+4. Выполнить учебные запросы:
+```
+   psql -d bibliocontrol -f db/queries.sql
+```
