@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208165843_InitialCreate";
+    public override string LastMigrationId => "20261208175541_FixVarcharAndCheckConstraint";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -151,7 +151,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasDatabaseName("ix_book_requests_number");
 
-                b.ToTable("book_requests");
+                b.ToTable("book_requests", t =>
+                    {
+                        t.HasCheckConstraint("CK_book_requests_status", "status IN ('New', 'InProgress', 'Closed', 'Cancelled')");
+                    });
             });
 
         modelBuilder.Entity("backend.Models.User", b =>

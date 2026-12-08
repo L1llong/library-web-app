@@ -14,8 +14,8 @@ DROP TABLE IF EXISTS users CASCADE;
 -- ------------------------------------------------------------
 CREATE TABLE users (
     id      integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    login   text NOT NULL UNIQUE,
-    role    text NOT NULL CHECK (role IN ('Reader', 'Librarian', 'Admin'))
+    login   varchar(100) NOT NULL UNIQUE,
+    role    varchar(50) NOT NULL CHECK (role IN ('Reader', 'Librarian', 'Admin'))
 );
 
 -- ------------------------------------------------------------
@@ -23,11 +23,11 @@ CREATE TABLE users (
 -- ------------------------------------------------------------
 CREATE TABLE books (
     id                integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    title             text NOT NULL,
-    author            text NOT NULL,
-    isbn              text NOT NULL UNIQUE,
+    title             varchar(200) NOT NULL,
+    author            varchar(200) NOT NULL,
+    isbn              varchar(20) NOT NULL UNIQUE,
     year              integer NOT NULL,
-    genre             text NOT NULL,
+    genre             varchar(100) NOT NULL,
     total_copies      integer NOT NULL CHECK (total_copies >= 0),
     available_copies  integer NOT NULL CHECK (available_copies >= 0)
 );
@@ -37,11 +37,11 @@ CREATE TABLE books (
 -- ------------------------------------------------------------
 CREATE TABLE book_requests (
     id                  integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    number              text NOT NULL UNIQUE,
-    title               text NOT NULL,
-    description         text NOT NULL,
+    number              varchar(50) NOT NULL UNIQUE,
+    title               varchar(200) NOT NULL,
+    description         varchar(2000) NOT NULL,
     book_id             integer NOT NULL REFERENCES books (id),
-    status              text NOT NULL
+    status              varchar(50) NOT NULL
                         CHECK (status IN ('New', 'InProgress', 'Closed', 'Cancelled')),
     created_by_user_id  integer NOT NULL REFERENCES users (id),
     assignee_user_id    integer NULL REFERENCES users (id),
