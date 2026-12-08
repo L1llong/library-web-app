@@ -31,25 +31,25 @@ INSERT INTO books (title, author, isbn, year, genre, total_copies, available_cop
 -- ------------------------------------------------------------
 
 -- New: исполнитель ещё не назначен (assignee_user_id = NULL)
-INSERT INTO book_requests (number, title, description, book_id, status, created_by_user_id, assignee_user_id) VALUES
+INSERT INTO book_requests (number, title, description, book_id, status, created_by_user_id, assignee_user_id, created_at, updated_at) VALUES
     ('REQ-2026-001', 'Выдача: Война и мир',
      'Нужна для курсовой по литературе XIX века',
-     1, 'New', 1, NULL);
+     1, 'New', 1, NULL, NOW(), NOW());
 
 -- InProgress: исполнитель ОБЯЗАТЕЛЬНО назначен (бизнес-правило из ЛР8)
-INSERT INTO book_requests (number, title, description, book_id, status, created_by_user_id, assignee_user_id) VALUES
+INSERT INTO book_requests (number, title, description, book_id, status, created_by_user_id, assignee_user_id, created_at, updated_at) VALUES
     ('REQ-2026-002', 'Выдача: Преступление и наказание',
      'Для семинара по русской классике, срок до конца недели',
-     2, 'InProgress', 2, 3);
+     2, 'InProgress', 2, 3, NOW(), NOW());
 
 -- Closed: заявка выполнена, исполнитель был
-INSERT INTO book_requests (number, title, description, book_id, status, created_by_user_id, assignee_user_id) VALUES
+INSERT INTO book_requests (number, title, description, book_id, status, created_by_user_id, assignee_user_id, created_at, updated_at) VALUES
     ('REQ-2026-003', 'Выдача: Мастер и Маргарита',
      'Читаю в рамках читательского клуба, верну в срок',
-     3, 'Closed', 1, 3);
+     3, 'Closed', 1, 3, NOW(), NOW());
 
 -- Cancelled: читатель отменил сам, исполнитель мог не назначаться
-INSERT INTO book_requests (number, title, description, book_id, status, created_by_user_id, assignee_user_id) VALUES
+INSERT INTO book_requests (number, title, description, book_id, status, created_by_user_id, assignee_user_id, created_at, updated_at) VALUES
     ('REQ-2026-004', 'Выдача: Тихий Дон',
      'Передумал, нашёл книгу в другом источнике',
-     4, 'Cancelled', 2, NULL);
+     4, 'Cancelled', 2, NULL, NOW(), NOW());

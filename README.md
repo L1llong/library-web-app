@@ -70,3 +70,68 @@ dotnet run
 ```
    psql -d bibliocontrol -f db/queries.sql
 ```
+
+## ЛР10: EF Core и PostgreSQL
+
+### Что изменилось
+
+- Данные заявок теперь хранятся в PostgreSQL через Entity Framework Core, а не в памяти сервера.
+- Созданы модели `User`, `Book`, `Request` в `backend/Models/`.
+- Создан `AppDbContext` в `backend/Data/` с настройкой snake_case через `EFCore.NamingConventions`.
+- Добавлена миграция `InitialCreate` в `backend/Migrations/`.
+- Сервис `RequestService` переписан с `List<Request>` на `AppDbContext` — все операции идут в БД.
+- Регистрация сервиса изменена с `AddSingleton` на `AddScoped` (методичка §5).
+- Обновлён `db/seed.sql`: добавлены колонки `created_at` и `updated_at` в `book_requests`.
+
+### Установка и запуск
+
+1. Установить PostgreSQL 19 (рекомендуется Postgres.app на macOS).
+2. Создать учебную базу: `psql -U postgres -c "CREATE DATABASE bibliocontrol;"`
+3. Настроить строку подключения через user-secrets:
+`
+cd backend
+dotnet user-secrets init
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=bibliocontrol;Username=postgres;Password="
+`
+4. Установить пакеты EF Core:
+`
+dotnet add package Microsoft.EntityFrameworkCore
+dotnet add package Microsoft.EntityFrameworkCore.Design
+dotnet add package Npgsql.EntityFrameworkCore.PostgreSQL
+dotnet add package EFCore.NamingConventions
+`
+
+5. Установить dotnet-ef:
+`
+dotnet tool install --global dotnet-ef
+`
+
+6. Создать и применить миграцию:
+`
+dotnet ef migrations add InitialCreate
+dotnet ef database update
+`
+
+7. Применить seed:
+`
+psql -U postgres -d bibliocontrol -f db/seed.sql
+`
+
+8. Запустить API:
+`
+cd backend
+`
+`
+dotnet run
+`
+
+9. Открыть Swagger: http://localhost:5000/swagger
+
+### Рестарт-тест
+
+1. Создать заявку через POST /api/requests.
+2. Остановить сервер (Ctrl+C).
+3. Запустить снова: `dotnet run`.
+4. Вызвать GET /api/requests - заявка должна быть на месте.
+
+Данные сохраняются в PostgreSQL и переживают перезапуск сервера.
