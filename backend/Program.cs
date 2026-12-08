@@ -1,4 +1,6 @@
 using backend.Services;
+using backend.Data;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,7 +12,12 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 // Регистрируем наш сервис (заготовка для ЛР8)
-builder.Services.AddSingleton<IRequestService, RequestService>();
+builder.Services.AddScoped<IRequestService, RequestService>();
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options
+        .UseNpgsql(builder.Configuration.GetConnectionString("Default"))
+        .UseSnakeCaseNamingConvention());
 
 var app = builder.Build();
 
