@@ -15,7 +15,7 @@
 ---
 
 ## 2. Дерево файлов
-
+```
 library-web-app/
 ├── db/
 │   ├── schema.sql    # Таблицы, PK, FK, CHECK, индексы
@@ -25,7 +25,7 @@ library-web-app/
 │   └── reports/
 │       └── lab-09.md
 └── README.md
-
+```
 ---
 
 ## 3. Схема базы данных
