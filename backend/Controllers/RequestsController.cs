@@ -58,20 +58,22 @@ public class RequestsController : ControllerBase
     [HttpPost]
     public IActionResult Create([FromBody] CreateRequestRequest dto)
     {
-
-        // Проверка роли: только Librarian может создавать заявки
         var userRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
         if (userRole != "Librarian")
         {
-            return Forbid(); // 403 Forbidden
+            return Forbid();
+        }
+
+        // Получаем ID текущего пользователя из токена
+        var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
+        {
+            return Problem(statusCode: 401, title: "Не удалось определить пользователя");
         }
 
         try
         {
-            // Учебный сбой для скрина лога (временно раскомментируй):
-            // throw new InvalidOperationException("Учебный сбой для доказательства лога");
-
-            var result = _requestService.Create(dto);
+            var result = _requestService.Create(dto, userId);  // <--- ПЕРЕДАЕМ userId
             return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
         }
         catch (BadRequestException ex)
