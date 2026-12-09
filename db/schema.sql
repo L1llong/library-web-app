@@ -13,11 +13,12 @@ DROP TABLE IF EXISTS users CASCADE;
 -- 1. Пользователи системы
 -- ------------------------------------------------------------
 CREATE TABLE users (
-    id      integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
-    login   varchar(100) NOT NULL UNIQUE,
-    role    varchar(50) NOT NULL CHECK (role IN ('Reader', 'Librarian', 'Admin'))
+    id                integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    login             varchar(50) NOT NULL UNIQUE,
+    password_hash     varchar(255) NOT NULL,         
+    role              varchar(20) NOT NULL 
+                      CHECK (role IN ('Reader', 'Librarian', 'Manager')) 
 );
-
 -- ------------------------------------------------------------
 -- 2. Справочник книг (аналог "участка" из примера методички)
 -- ------------------------------------------------------------
