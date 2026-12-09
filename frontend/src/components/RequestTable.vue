@@ -15,6 +15,7 @@ defineProps({
         <th>Название книги</th>
         <th>ID книги</th>
         <th>Статус</th>
+        <th>Описание</th>
       </tr>
     </thead>
     <tbody>
@@ -26,6 +27,7 @@ defineProps({
         <td>{{ item.title }}</td>
         <td>{{ item.bookId }}</td>
         <td>{{ item.status }}</td>
+        <td>{{ item.description }}</td>
       </tr>
     </tbody>
   </table>

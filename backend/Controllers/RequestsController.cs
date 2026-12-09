@@ -1,11 +1,13 @@
 using backend.Dtos;
 using backend.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class RequestsController : ControllerBase
 {
     private readonly IRequestService _requestService;
@@ -56,6 +58,14 @@ public class RequestsController : ControllerBase
     [HttpPost]
     public IActionResult Create([FromBody] CreateRequestRequest dto)
     {
+
+        // Проверка роли: только Librarian может создавать заявки
+        var userRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+        if (userRole != "Librarian")
+        {
+            return Forbid(); // 403 Forbidden
+        }
+
         try
         {
             // Учебный сбой для скрина лога (временно раскомментируй):
@@ -98,8 +108,26 @@ public class RequestsController : ControllerBase
 
     // PATCH /api/requests/{id}/status - сменить статус. 409 если нет исполнителя
     [HttpPatch("{id:int}/status")]
+    // PATCH /api/requests/{id}/status - сменить статус. 409 если нет исполнителя
     public IActionResult ChangeStatus(int id, [FromBody] StatusRequest dto)
     {
+        // Проверка владельца: Reader (engineer) может менять статус только своих заявок
+        var userRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+        var userId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value!);
+
+        if (userRole == "Reader")
+        {
+            var request = _requestService.GetById(id);
+            if (request == null)
+            {
+                return Problem(statusCode: 404, title: $"Заявка с id={id} не найдена");
+            }
+            if (request.AssigneeUserId != userId)
+            {
+                return Forbid(); // 403 Forbidden
+            }
+        }
+
         try
         {
             var result = _requestService.ChangeStatus(id, dto);

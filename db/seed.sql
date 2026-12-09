@@ -8,14 +8,13 @@ TRUNCATE book_requests RESTART IDENTITY CASCADE;
 TRUNCATE books RESTART IDENTITY CASCADE;
 TRUNCATE users RESTART IDENTITY CASCADE;
 
+
 -- ------------------------------------------------------------
--- 1. Пользователи (2 читателя + 1 библиотекарь + 1 админ)
+-- 1. Users (2 учебных учётки с хэшированными паролями)
 -- ------------------------------------------------------------
-INSERT INTO users (login, role) VALUES
-    ('ivanov',    'Reader'),      -- id = 1
-    ('petrova',   'Reader'),      -- id = 2
-    ('librarian1','Librarian'),   -- id = 3
-    ('admin1',    'Admin');       -- id = 4
+INSERT INTO users (login, role, password_hash) VALUES
+    ('dispatcher', 'Librarian', 'AQAAAAIAAYagAAAAEPfSzj7KbPhMCukg613HxOgeIpqkAOfZgr2DnLOd3Ki7EmXk+f02x4fvuDD35nfPxQ=='),
+    ('engineer',   'Reader',    'AQAAAAIAAYagAAAAEFUpr1i2vr3y9hdohW+Z5K5PAEoE/toReLKdWTvlEM9RZA2oaE+xHOuHdml3oSJfrw==');
 
 -- ------------------------------------------------------------
 -- 2. Справочник книг (аналог "участков" из примера методички)

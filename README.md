@@ -5,133 +5,52 @@
 - **Организация:** МБУК «Централизованная библиотечная система» г. Казани (филиал № 12)
 - **Студент:** Чу Хоанг Лонг
 - **Группа:** ТРИС-1-23
-- **Статус темы:** 
 
 ## Технологический стек
-- **Frontend:** Vue 3
-- **Backend:** ASP.NET Core
-- **База данных:** PostgreSQL
+- **Frontend:** Vue 3 (Vite)
+- **Backend:** ASP.NET Core 11.0 Web API
+- **База данных:** PostgreSQL 16+ (EF Core)
+- **Аутентификация:** JWT (Bearer Token)
 
-## Связанные документы
-- [Заявка на тему (Project Proposal)](./docs/project-proposal.md)
-- [Требования к системе (Requirements)](./docs/lab-01-requirements.md)
-- [Архитектура](./docs/architecture.md)
-- [Модель данных](./docs/data-model.md)
-- [Контракт API](./docs/api-contract.md)
-- [Матрица соответствия требований](./docs/requirements-matrix.md)
+## Быстрый старт и Учебные учётки (ЛР11)
 
-## Запуск фронтенда (ЛР3)
+Для демонстрации работы системы используйте следующие тестовые аккаунты:
 
-Нужен Node.js LTS.
+| Роль             | Логин        | Пароль      | Возможности                                                              |
+| :--------------- | :----------- | :---------- | :----------------------------------------------------------------------- |
+| **Библиотекарь** | `dispatcher` | `Passw0rd!` | Создание заявок, назначение исполнителей, управление всеми статусами     |
+| **Читатель**     | `engineer`   | `Passw0rd!` | Просмотр заявок, изменение статуса ТОЛЬКО своих заявок (где он назначен) |
 
-```
-cd frontend
-npm install
-npm run dev
-```
-
-## Backend (ASP.NET Core Web API)
-
-### Запуск
-
+### Запуск Backend
 ```
 cd backend
 dotnet restore
-dotnet run
+dotnet ef database update # Применить миграции (включая password_hash)
+dotnet run # API: http://localhost:5000
 ```
 
-- API: `http://localhost:5000`
-- Swagger (список адресов с кнопкой «Try it out», работает в режиме Development): `http://localhost:5000/swagger`
-- Проверка живости: `http://localhost:5000/health` - ответ `ok`
-- Сведения о приложении: `http://localhost:5000/info` - имя, среда, версия
 
-Ограничения ЛР7:
+> **Важно:** Секрет JWT хранится в User Secrets. Для локального запуска убедитесь, что он установлен:
+> `dotnet user-secrets set "Jwt:Secret" "ThisIsAVeryLongSecretKeyForJWT2026LibraryWebApp!"`
 
-- данные записей пока в памяти, после перезапуска сервера пропадут;
-- `/health` проверяет только, что процесс сервера жив. Он не принимает данные записи и не доказывает, что создание записи работает;
-- `GET /api/bookings` пока всегда отвечает пустым списком `[]`. Настоящее создание записи (`POST /api/bookings`) и проверка полей появятся в ЛР8;
-- клиент Vue к серверу ещё не подключён (по-прежнему работает на mock), стыковка - в ЛР12.
-
-## База данных (PostgreSQL)
-
-### Установка и запуск
-
-1. Установить PostgreSQL (рекомендуется Postgres.app на macOS).
-2. Запустить сервер, создать учебную базу:
-   ```
-   psql -d postgres -c "CREATE DATABASE bibliocontrol;"
-   ```
-3. Применить схему и заполнить данными:
+### Запуск Frontend
 ```
-   psql -d bibliocontrol -f db/schema.sql
-   psql -d bibliocontrol -f db/seed.sql
-```
-4. Выполнить учебные запросы:
-```
-   psql -d bibliocontrol -f db/queries.sql
+cd frontend
+npm install
+npm run dev # UI: http://localhost:5173
 ```
 
-## ЛР10: EF Core и PostgreSQL
+## Документация проекта
+- [Заявка на тему](./docs/project-proposal.md)
+- [Требования (ЛР1)](./docs/lab-01-requirements.md)
+- [Модель данных](./docs/data-model.md)
+- [Контракт API](./docs/api-contract.md)
+- [Матрица ролей и доступов](./docs/role-matrix.md)
+- [Архитектура](./docs/architecture.md)
 
-### Что изменилось
-
-- Данные заявок теперь хранятся в PostgreSQL через Entity Framework Core, а не в памяти сервера.
-- Созданы модели `User`, `Book`, `Request` в `backend/Models/`.
-- Создан `AppDbContext` в `backend/Data/` с настройкой snake_case через `EFCore.NamingConventions`.
-- Добавлена миграция `InitialCreate` в `backend/Migrations/`.
-- Сервис `RequestService` переписан с `List<Request>` на `AppDbContext` — все операции идут в БД.
-- Регистрация сервиса изменена с `AddSingleton` на `AddScoped` (методичка §5).
-- Обновлён `db/seed.sql`: добавлены колонки `created_at` и `updated_at` в `book_requests`.
-
-### Установка и запуск
-
-1. Установить PostgreSQL 19 (рекомендуется Postgres.app на macOS).
-2. Создать учебную базу: `psql -U postgres -c "CREATE DATABASE bibliocontrol;"`
-3. Настроить строку подключения через user-secrets:
-`
-cd backend
-dotnet user-secrets init
-dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=bibliocontrol;Username=postgres;Password="
-`
-4. Установить пакеты EF Core:
-`
-dotnet add package Microsoft.EntityFrameworkCore
-dotnet add package Microsoft.EntityFrameworkCore.Design
-dotnet add package Npgsql.EntityFrameworkCore.PostgreSQL
-dotnet add package EFCore.NamingConventions
-`
-
-5. Установить dotnet-ef:
-`
-dotnet tool install --global dotnet-ef
-`
-
-6. Создать и применить миграцию:
-`
-dotnet ef migrations add InitialCreate
-dotnet ef database update
-`
-
-7. Применить seed:
-`
-psql -U postgres -d bibliocontrol -f db/seed.sql
-`
-
-8. Запустить API:
-`
-cd backend
-`
-`
-dotnet run
-`
-
-9. Открыть Swagger: http://localhost:5000/swagger
-
-### Рестарт-тест
-
-1. Создать заявку через POST /api/requests.
-2. Остановить сервер (Ctrl+C).
-3. Запустить снова: `dotnet run`.
-4. Вызвать GET /api/requests - заявка должна быть на месте.
-
-Данные сохраняются в PostgreSQL и переживают перезапуск сервера.
+## Безопасность
+- **Аутентификация:** JWT-токены в заголовке `Authorization`.
+- **Авторизация:** Проверка ролей (`Librarian`/`Reader`) и владения объектом (`assigneeUserId`) на сервере.
+- **Пароли:** Хэширование через ASP.NET Identity `PasswordHasher`. В БД хранится только хэш.
+- **XSS:** Пользовательский контент выводится через текстовую интерполяцию Vue (`{{ }}`), HTML-теги экранируются.
+- **CORS:** Настроен для разрешения запросов только с домена фронтенда.

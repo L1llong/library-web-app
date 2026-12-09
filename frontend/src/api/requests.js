@@ -4,7 +4,7 @@ import {
 } from './mockRequests.js'
 
 // Переключатель: true = используем mock, false = настоящий fetch к API
-const USE_MOCK = true
+const USE_MOCK = false
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL
 
@@ -15,14 +15,18 @@ export async function getRequests() {
     }
 
     try {
-        const response = await fetch(`${baseUrl}/api/requests`)
+        const token = localStorage.getItem('token')
+        const response = await fetch(`${baseUrl}/api/requests`, {
+            headers: {
+                'Authorization': `Bearer ${token}`
+            }
+        })
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`)
         }
         const data = await response.json()
         return { ok: true, status: response.status, data }
     } catch (error) {
-        // Сетевая ошибка: сервер не запущен, неверный URL, нет сети
         return { ok: false, status: 0, data: { error: 'Нет связи с сервером' } }
     }
 }
