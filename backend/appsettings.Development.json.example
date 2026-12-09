@@ -1,0 +1,10 @@
+{
+  "ConnectionStrings": {
+    "Default": "Host=localhost;Port=5432;Database=bibliocontrol;Username=postgres;Password={PUT_YOUR_PASSWORD_HERE}"
+  },
+  "Jwt": {
+    "Secret": "{PUT_YOUR_JWT_SECRET_HERE}",
+    "Issuer": "BiblioControl",
+    "Audience": "BiblioControlClient"
+  }
+}
