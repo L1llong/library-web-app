@@ -68,13 +68,19 @@ const onCreate = async () => {
   isSubmitting.value = false
 
   if (!result.ok) {
-    if (result.status === 400) {
+    if (result.status === 401) {
+      router.push({ path: '/login', query: { reason: 'auth' } })
+      return
+    } else if (result.status === 403) {
+      submitError.value = 'Нет прав для создания заявки. Требуется роль Librarian.'
+    } else if (result.status === 400) {
       submitError.value = 'Проверьте поля формы.'
-      if (result.data?.title) {
-        errors.value.title = result.data.title
-      }
+      if (result.data?.title) errors.value.title = result.data.title
+      if (result.data?.description) errors.value.description = result.data.description
     } else if (result.status === 500) {
       submitError.value = 'Сервер не смог обработать запрос. Попробуйте позже.'
+    } else if (result.status === 0) {
+      submitError.value = 'Нет связи с сервером. Проверьте, что backend запущен.'
     } else {
       submitError.value = `Ошибка ${result.status}: ${result.data?.error || 'Неизвестная ошибка'}`
     }
@@ -98,66 +104,34 @@ const onCreate = async () => {
     <form @submit.prevent="onCreate">
       <label for="title">
         Название книги (5–80 символов)
-        <input
-            id="title"
-            v-model="form.title"
-            name="title"
-            autofocus
-        />
+        <input id="title" v-model="form.title" name="title" autofocus />
       </label>
-      <p
-          v-if="errors.title"
-          class="error"
-      >
+      <p v-if="errors.title" class="error">
         {{ errors.title }}
       </p>
 
       <label for="bookId">
         ID книги (справочник)
-        <input
-            id="bookId"
-            v-model.number="form.bookId"
-            name="bookId"
-            type="number"
-            min="1"
-        />
+        <input id="bookId" v-model.number="form.bookId" name="bookId" type="number" min="1" />
       </label>
-      <p
-          v-if="errors.bookId"
-          class="error"
-      >
+      <p v-if="errors.bookId" class="error">
         {{ errors.bookId }}
       </p>
 
       <label for="description">
         Описание / комментарий (10–500 символов)
-        <textarea
-            id="description"
-            v-model="form.description"
-            name="description"
-            rows="4"
-        ></textarea>
+        <textarea id="description" v-model="form.description" name="description" rows="4"></textarea>
       </label>
-      <p
-          v-if="errors.description"
-          class="error"
-      >
+      <p v-if="errors.description" class="error">
         {{ errors.description }}
       </p>
 
       <label class="checkbox-label">
-        <input
-            type="checkbox"
-            :checked="force500"
-            @change="setForce500($event.target.checked)"
-        />
+        <input type="checkbox" :checked="force500" @change="setForce500($event.target.checked)" />
         Симулировать ошибку сервера (500)
       </label>
 
-      <button
-          type="submit"
-          :disabled="isSubmitting"
-      >
+      <button type="submit" :disabled="isSubmitting">
         {{ isSubmitting ? 'Создаём…' : 'Создать заявку' }}
       </button>
     </form>

@@ -1,6 +1,13 @@
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+
+const route = useRoute()
+
+const notice = ref('')
+if (route.query.reason === 'auth') {
+  notice.value = 'Требуется авторизация. Войдите в систему, чтобы создать заявку.'
+}
 
 const router = useRouter()
 
@@ -47,27 +54,16 @@ const doLogin = async () => {
 <template>
   <main>
     <h2>Вход в систему</h2>
+    <p v-if="notice" class="notice">{{ notice }}</p>
     <form @submit.prevent="doLogin">
       <label for="login">
         Логин
-        <input
-          id="login"
-          v-model="login"
-          name="login"
-          autofocus
-          required
-        />
+        <input id="login" v-model="login" name="login" autofocus required />
       </label>
 
       <label for="password">
         Пароль
-        <input
-          id="password"
-          v-model="password"
-          name="password"
-          type="password"
-          required
-        />
+        <input id="password" v-model="password" name="password" type="password" required />
       </label>
 
       <button type="submit" :disabled="loading">
@@ -87,10 +83,12 @@ main {
   border: 1px solid #ddd;
   border-radius: 8px;
 }
+
 label {
   display: block;
   margin-bottom: 1rem;
 }
+
 input {
   display: block;
   width: 100%;
@@ -98,6 +96,7 @@ input {
   padding: 0.5rem;
   box-sizing: border-box;
 }
+
 button {
   width: 100%;
   padding: 0.75rem;
@@ -108,12 +107,24 @@ button {
   cursor: pointer;
   font-size: 1rem;
 }
+
 button:disabled {
   background: #ccc;
   cursor: not-allowed;
 }
+
 .error {
   color: red;
   margin-top: 1rem;
+}
+
+.notice {
+  background: #fff3cd;
+  color: #856404;
+  border: 1px solid #ffeeba;
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+  font-size: 14px;
 }
 </style>
