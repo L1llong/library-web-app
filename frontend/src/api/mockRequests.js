@@ -49,9 +49,10 @@ export async function mockCreateRequest(body) {
     }
 
     const id = serverItems.length + 1
+    const number = `REQ-2026-${String(id).padStart(3, '0')}`
     const created = {
         id,
-        number: `REQ-2026-00${id}`,
+        number,
         title,
         bookId: body.bookId,
         description: body.description,
@@ -59,6 +60,5 @@ export async function mockCreateRequest(body) {
     }
     serverItems.push(created)
 
-    // ВАЖНО: id и number возвращает mock, а не форма
     return { ok: true, status: 201, data: created }
 }
