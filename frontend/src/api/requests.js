@@ -3,8 +3,7 @@ import {
     mockCreateRequest
 } from './mockRequests.js'
 
-// Переключатель: true = используем mock, false = настоящий fetch к API
-const USE_MOCK = false
+const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL
 
