@@ -1,4 +1,5 @@
 using backend.Dtos;
+using backend.Exceptions;
 using backend.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
