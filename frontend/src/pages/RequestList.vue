@@ -1,7 +1,10 @@
 <script setup>
-import {ref, onMounted} from 'vue'
-import {getRequests} from '../api/requests.js'
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { getRequests } from '../api/requests.js'
 import RequestTable from '../components/RequestTable.vue'
+
+const router = useRouter()
 
 const screen = ref('loading')
 const items = ref([])
@@ -12,6 +15,15 @@ onMounted(async () => {
   const result = await getRequests()
 
   if (!result.ok) {
+    if (result.status === 401) {
+      router.push({ path: '/login', query: { reason: 'auth' } })
+      return
+    }
+    if (result.status === 403) {
+      screen.value = 'error'
+      errorMessage.value = 'Нет прав для просмотра заявок.'
+      return
+    }
     screen.value = 'error'
     if (result.status === 0) {
       errorMessage.value = 'Нет связи с сервером. Проверьте, что приложение запущено.'
@@ -48,10 +60,7 @@ onMounted(async () => {
       {{ errorMessage }}
     </p>
 
-    <RequestTable
-        v-else-if="screen === 'data'"
-        :items="items"
-    />
+    <RequestTable v-else-if="screen === 'data'" :items="items" />
   </main>
 </template>
 
