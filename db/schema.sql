@@ -40,7 +40,7 @@ CREATE TABLE book_requests (
     id                  integer PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     number              varchar(50) NOT NULL UNIQUE,
     title               varchar(200) NOT NULL,
-    description         varchar(2000) NOT NULL,
+    description         varchar(500) NOT NULL,
     book_id             integer NOT NULL REFERENCES books (id),
     status              varchar(50) NOT NULL
                         CHECK (status IN ('New', 'InProgress', 'Closed', 'Cancelled')),

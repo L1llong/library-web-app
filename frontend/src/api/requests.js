@@ -38,22 +38,24 @@ export async function createRequest(body) {
     }
 
     try {
+        const token = localStorage.getItem('token')
         const response = await fetch(`${baseUrl}/api/requests`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
             body: JSON.stringify(body)
         })
 
         const data = await response.json()
 
         if (!response.ok) {
-            // 400, 404, 500 — сюда, НЕ в catch
             return { ok: false, status: response.status, data }
         }
 
         return { ok: true, status: response.status, data }
     } catch (error) {
-        // Сюда попадает только отсутствие ответа (сеть, URL)
         return { ok: false, status: 0, data: { error: 'Нет связи с сервером' } }
     }
 }
