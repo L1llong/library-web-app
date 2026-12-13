@@ -159,6 +159,36 @@
                     ]
                 }
             }
+        },
+        {
+            "name": "7. Смена статуса после назначения (200)",
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"status\": \"InProgress\"\n}"
+                },
+                "url": {
+                    "raw": "http://localhost:5000/api/requests/1/status",
+                    "protocol": "http",
+                    "host": [
+                        "localhost"
+                    ],
+                    "port": "5000",
+                    "path": [
+                        "api",
+                        "requests",
+                        "1",
+                        "status"
+                    ]
+                }
+            }
         }
     ]
 }
