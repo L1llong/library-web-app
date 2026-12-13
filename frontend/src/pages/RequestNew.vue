@@ -2,7 +2,6 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { createRequest } from '../api/requests.js'
-import { force500, setForce500 } from '../api/mockRequests.js'
 
 const router = useRouter()
 
@@ -126,11 +125,6 @@ const onCreate = async () => {
         {{ errors.description }}
       </p>
 
-      <label class="checkbox-label">
-        <input type="checkbox" :checked="force500" @change="setForce500($event.target.checked)" />
-        Симулировать ошибку сервера (500)
-      </label>
-
       <button type="submit" :disabled="isSubmitting">
         {{ isSubmitting ? 'Создаём…' : 'Создать заявку' }}
       </button>
@@ -168,17 +162,5 @@ form button {
 form button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
-}
-
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  font-size: 14px;
-}
-
-.checkbox-label input {
-  width: auto;
 }
 </style>
