@@ -1,11 +1,27 @@
-@backend_HostAddress = http://localhost:5118
+@backend_HostAddress = http://localhost:5000
 
+### Служебные эндпоинты
+GET {{backend_HostAddress}}/health
+Accept: application/json
+
+###
+GET {{backend_HostAddress}}/info
+Accept: application/json
+
+### Swagger OpenAPI
 GET {{backend_HostAddress}}/openapi/v1.json
 Accept: application/json
 
-###
-
-GET {{backend_HostAddress}}/weatherforecast/
+### Бизнес-эндпоинты
+GET {{backend_HostAddress}}/api/requests
 Accept: application/json
 
 ###
+POST {{backend_HostAddress}}/api/requests
+Content-Type: application/json
+
+{
+  "title": "Война и мир",
+  "bookId": 1,
+  "description": "Классика русской литературы для курсовой"
+}

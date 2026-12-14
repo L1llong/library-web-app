@@ -4,22 +4,21 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Добавляем контроллеры
+// Контроллеры + Swagger
 builder.Services.AddControllers();
-
-// Добавляем Swagger
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Регистрируем наш сервис (заготовка для ЛР8)
+// Сервис заявок
 builder.Services.AddScoped<IRequestService, RequestService>();
 
+// EF Core + PostgreSQL
 builder.Services.AddDbContext<AppDbContext>(options =>
     options
         .UseNpgsql(builder.Configuration.GetConnectionString("Default"))
         .UseSnakeCaseNamingConvention());
 
-// Разрешаем CORS для фронтенда
+// CORS для фронтенда
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
@@ -30,7 +29,7 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Настройка JWT аутентификации
+// JWT аутентификация
 builder.Services.AddAuthentication("Bearer")
     .AddJwtBearer("Bearer", options =>
     {
@@ -51,32 +50,28 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+// Middleware pipeline (порядок важен!)
 app.UseCors("AllowFrontend");
-app.UseAuthentication();
-app.UseAuthorization();
 
-app.UseAuthentication();
-app.UseAuthorization();
-
-// Включаем Swagger только в режиме разработки
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
 
-// Служебные эндпоинты под твой проект
+// Служебные эндпоинты
 app.MapGet("/health", () => Results.Ok("ok"));
 
 app.MapGet("/info", () => Results.Ok(new
 {
     Application = "АИС БиблиоКонтроль",
     Environment = app.Environment.EnvironmentName,
-    Version = "1.0.0-LR7"
+    Version = "1.0.0-LR12"
 }));
 
 app.Run();
