@@ -1,5 +1,6 @@
 using backend.Data;
 using backend.Dtos;
+using backend.Exceptions;
 using backend.Models;
 
 namespace backend.Services;
@@ -106,15 +107,4 @@ public class RequestService : IRequestService
         Status = r.Status,
         AssigneeUserId = r.AssigneeUserId
     };
-}
-
-// Исключения для разных кодов ответа
-public class NotFoundException : Exception { }
-public class BadRequestException : Exception
-{
-    public BadRequestException(string message) : base(message) { }
-}
-public class ConflictException : Exception
-{
-    public ConflictException(string message) : base(message) { }
 }
