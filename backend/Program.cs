@@ -1,5 +1,9 @@
+using backend.Exceptions;
 using backend.Services;
 using backend.Data;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -52,6 +56,55 @@ var app = builder.Build();
 
 // Middleware pipeline (порядок важен!)
 app.UseCors("AllowFrontend");
+
+// Глобальный обработчик исключений (Issue 4.3)
+app.UseExceptionHandler(errorApp =>
+{
+    errorApp.Run(async context =>
+    {
+        var exceptionHandlerPathFeature = context.Features.Get<IExceptionHandlerPathFeature>();
+        var exception = exceptionHandlerPathFeature?.Error;
+
+        context.Response.ContentType = "application/problem+json";
+
+        var problemDetails = exception switch
+        {
+            NotFoundException => new ProblemDetails
+            {
+                Status = StatusCodes.Status404NotFound,
+                Title = "Ресурс не найден",
+                Detail = exception.Message,
+                Instance = $"{context.Request.Method} {context.Request.Path}"
+            },
+            BadRequestException => new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Некорректный запрос",
+                Detail = exception.Message,
+                Instance = $"{context.Request.Method} {context.Request.Path}"
+            },
+            ConflictException => new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Конфликт состояния",
+                Detail = exception.Message,
+                Instance = $"{context.Request.Method} {context.Request.Path}"
+            },
+            _ => new ProblemDetails
+            {
+                Status = StatusCodes.Status500InternalServerError,
+                Title = "Внутренняя ошибка сервера",
+                Detail = "Произошла непредвиденная ошибка",
+                Instance = $"{context.Request.Method} {context.Request.Path}"
+            }
+        };
+
+        problemDetails.Extensions["traceId"] = context.TraceIdentifier;
+
+        context.Response.StatusCode = problemDetails.Status ?? 500;
+        await context.Response.WriteAsJsonAsync(problemDetails);
+    });
+});
 
 if (app.Environment.IsDevelopment())
 {

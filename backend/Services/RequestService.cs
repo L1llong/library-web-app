@@ -24,13 +24,15 @@ public class RequestService : IRequestService
         return _db.Requests.ToList().Select(Map).ToList();
     }
 
-    public RequestResponse? GetById(int id)
+    public RequestResponse GetById(int id)
     {
-        // EF Core транслирует это в SELECT ... WHERE id = @p
         var item = _db.Requests.FirstOrDefault(r => r.Id == id);
-        return item == null ? null : Map(item);
+        if (item == null)
+        {
+            throw new NotFoundException($"Заявка с id={id} не найдена");
+        }
+        return Map(item);
     }
-
     public RequestResponse Create(CreateRequestRequest dto, int currentUserId)
     {
         var now = DateTime.UtcNow;
@@ -41,7 +43,7 @@ public class RequestService : IRequestService
             BookId = dto.BookId,
             Description = dto.Description.Trim(),
             Status = "New",
-            CreatedByUserId = currentUserId, 
+            CreatedByUserId = currentUserId,
             AssigneeUserId = null,
             CreatedAt = now,
             UpdatedAt = now
