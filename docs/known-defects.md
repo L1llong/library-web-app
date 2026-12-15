@@ -50,6 +50,23 @@
   - engineer → PATCH /assignee → 403 Forbidden
   - dispatcher → PATCH /assignee → 200 OK
 - **Статус:** закрыт (15.12.2026)
+- 
+### D-12. Несоответствие ролей реализации и ТЗ
+- **Шаги / ожидали / получили:**
+  - ТЗ: 3 роли (Reader, Librarian, Manager)
+  - Реализация (до исправления): 2 роли (Librarian, Reader), Librarian объединял функции
+  - Получили: несоответствие матрицы ролей
+- **Причина и исправление:**
+  - Причина: для MVP семестра была упрощена ролевая модель
+  - Исправление: добавлена роль Manager в seed.sql, обновлены проверки ролей в RequestsController.cs, обновлена role-matrix.md
+- **Повторная проверка:**
+  - reader → POST /requests → 201
+  - manager → PATCH /assignee → 200
+  - librarian → PATCH /status (своя заявка) → 200
+  - reader → PATCH /assignee → 403
+  - librarian → PATCH /assignee → 403
+  - manager → POST /requests → 403
+- **Статус:** закрыт (15.12.2026)
 ---
 
 ## Открытые

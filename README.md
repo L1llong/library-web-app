@@ -19,10 +19,11 @@
 
 ## Учебные учётки
 
-| Роль             | Логин        | Пароль      | Возможности                                                              |
-| :--------------- | :----------- | :---------- | :----------------------------------------------------------------------- |
-| **Библиотекарь** | `dispatcher` | `Passw0rd!` | Создание заявок, назначение исполнителей, управление всеми статусами     |
-| **Читатель**     | `engineer`   | `Passw0rd!` | Просмотр заявок, изменение статуса ТОЛЬКО своих заявок (где он назначен) |
+| Роль             | Логин       | Пароль      | Возможности                                         |
+| :--------------- | :---------- | :---------- | :-------------------------------------------------- |
+| **Читатель**     | `reader`    | `Passw0rd!` | Создание заявок на книги                            |
+| **Библиотекарь** | `librarian` | `Passw0rd!` | Смена статуса только своих назначенных заявок       |
+| **Заведующий**   | `manager`   | `Passw0rd!` | Назначение исполнителей, смена статуса любых заявок |
 
 ## Развёртывание
 
@@ -31,7 +32,6 @@
 Создайте БД в PostgreSQL:
 
 ```
-psql -U postgres -c "DROP DATABASE IF EXISTS bibliocontrol;"
 psql -U postgres -c "CREATE DATABASE bibliocontrol;"
 ```
 
@@ -40,12 +40,14 @@ psql -U postgres -c "CREATE DATABASE bibliocontrol;"
 ```
 cd backend
 
+# Восстановление NuGet-пакетов (обязательно при первом запуске)
+dotnet restore
+
 # Настройка секретов (не коммитятся в Git)
-dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=bibliocontrol;Username=postgres;Password=ВАШ_ПАРОЛЬ"
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=bibliocontrol;Username=postgres;Password=ВАШ_ПАРОЛЬ_POSTGRES"
 dotnet user-secrets set "Jwt:Secret" "ThisIsAVeryLongSecretKeyForJWT2026LibraryWebApp!"
 
 # Применение миграций и запуск
-dotnet restore
 dotnet ef database update
 
 # Заполнение БД учебными данными (пользователи, книги, заявки)
@@ -59,7 +61,7 @@ Swagger: http://localhost:5000/swagger
 
 ### 3. Frontend
 
-Создайте файл `frontend/.env` (он в `.gitignore`, не коммитится):
+Создайте файл `frontend/.env` со следующим содержимым (файл в `.gitignore`, не коммитится):
 
 ```
 VITE_API_BASE_URL=http://localhost:5000
@@ -76,21 +78,70 @@ npm run dev
 
 UI: http://localhost:5173
 
-## Проверочный сценарий
+## Проверочный сценарий (по ТЗ: Reader → Manager → Librarian)
 
-1. Открыть http://localhost:5173/login, войти как `dispatcher` / `Passw0rd!`.
+### Шаг 1. Читатель создаёт заявку
+
+1. Открыть http://localhost:5173/login, войти как `reader` / `Passw0rd!`.
 2. Перейти на "Создать заявку", заполнить форму, нажать "Создать заявку".
-3. Записать id из ответа (например, id=12, number=REQ-2026-012).
-4. В DevTools → Network: POST /api/requests → 201, в теле ответа id=12.
-5. В psql: `SELECT * FROM book_requests WHERE id = 12;` — та же запись.
-6. Назначить исполнителя (Postman): PATCH /api/requests/12/assignee, body: `{"assigneeUserId": 2}`, Authorization: Bearer токен dispatcher.
-7. Выйти, войти как `engineer` / `Passw0rd!`.
-8. Сменить статус (Postman): PATCH /api/requests/12/status, body: `{"status": "InProgress"}`, Authorization: Bearer токен engineer.
-9. Перезапустить backend (Ctrl+C, затем `dotnet run`) — запись сохраняется со статусом InProgress.
+3. Записать id из ответа (например, id=5, number=REQ-2026-005).
+4. В DevTools → Network: POST /api/requests → 201, в теле ответа id=5.
+5. В psql: `SELECT * FROM book_requests WHERE id = 5;` — та же запись, статус New, created_by_user_id=1 (reader).
+
+### Шаг 2. Заведующий назначает исполнителя (через Postman)
+
+1. Получить токен manager:
+   ```
+   POST http://localhost:5000/api/auth/login
+   {"login": "manager", "password": "Passw0rd!"}
+   ```
+2. Назначить библиотекаря (id=2) на заявку id=5:
+   ```
+   PATCH http://localhost:5000/api/requests/5/assignee
+   Authorization: Bearer <токен manager>
+   Content-Type: application/json
+   {"assigneeUserId": 2}
+   ```
+3. Ожидаемо: 200 OK, в ответе assigneeUserId=2.
+4. В psql: `SELECT id, assignee_user_id FROM book_requests WHERE id = 5;` — assignee_user_id=2.
+
+### Шаг 3. Библиотекарь меняет статус (через Postman)
+
+1. Получить токен librarian:
+   ```
+   POST http://localhost:5000/api/auth/login
+   {"login": "librarian", "password": "Passw0rd!"}
+   ```
+2. Сменить статус заявки id=5 на InProgress:
+   ```
+   PATCH http://localhost:5000/api/requests/5/status
+   Authorization: Bearer <токен librarian>
+   Content-Type: application/json
+   {"status": "InProgress"}
+   ```
+3. Ожидаемо: 200 OK, в ответе status=InProgress.
+4. В psql: `SELECT id, status, assignee_user_id FROM book_requests WHERE id = 5;` — статус InProgress, assignee_user_id=2.
+
+### Шаг 4. Сохранность после рестарта
+
+1. Остановить backend (Ctrl+C).
+2. Запустить снова: `dotnet run`.
+3. В psql: `SELECT id, status, assignee_user_id FROM book_requests WHERE id = 5;` — запись на месте, статус InProgress.
+
+### Шаг 5. Проверка безопасности
+
+| Сценарий                                       | Ожидаемый результат |
+| ---------------------------------------------- | ------------------- |
+| GET /api/requests без токена                   | 401 Unauthorized    |
+| POST /api/requests с токеном manager           | 403 Forbidden       |
+| PATCH /assignee с токеном reader               | 403 Forbidden       |
+| PATCH /assignee с токеном librarian            | 403 Forbidden       |
+| PATCH /status чужой заявки с токеном librarian | 403 Forbidden       |
+| PATCH /status своей заявки с токеном librarian | 200 OK              |
 
 ## Безопасность
 - **Аутентификация:** JWT-токены в заголовке Authorization.
-- **Авторизация:** Проверка ролей (Librarian/Reader) и владения объектом (assigneeUserId) на сервере.
+- **Авторизация:** Проверка ролей (Reader/Librarian/Manager) и владения объектом (assigneeUserId) на сервере.
 - **Пароли:** Хэширование через ASP.NET Identity PasswordHasher. В БД хранится только хэш.
 - **XSS:** Пользовательский контент выводится через текстовую интерполяцию Vue (`{{ }}`), HTML-теги экранируются.
 - **CORS:** Разрешён конкретный origin http://localhost:5173.
@@ -100,6 +151,25 @@ UI: http://localhost:5173
 - Формат ответов: RFC 7807 ProblemDetails.
 - Маппинг: NotFoundException → 404, BadRequestException → 400, ConflictException → 409.
 
+## Матрица ролей (кратко)
+
+| Действие                    | Reader | Librarian | Manager |
+| --------------------------- | :----: | :-------: | :-----: |
+| Создать заявку              |   ДА   |    ДА     |   НЕТ   |
+| Назначить исполнителя       |  НЕТ   |    НЕТ    |   ДА    |
+| Сменить статус своей заявки |  НЕТ   |    ДА     |   ДА    |
+| Сменить статус чужой заявки |  НЕТ   |    НЕТ    |   ДА    |
+
+Полная матрица: `docs/role-matrix.md`.
+
+## Известные ограничения
+1. **D-04.** Кнопки "Назначить исполнителя" и "Сменить статус" отсутствуют в UI — операции выполняются через Postman/Swagger. Обход: PATCH /api/requests/{id}/assignee и PATCH /api/requests/{id}/status.
+2. **D-05.** После создания заявки список не обновляется автоматически — нужно обновить страницу (F5).
+3. **D-06.** Нет кнопки "Выйти" — нужно очистить localStorage вручную (DevTools → Application → Local storage → удалить ключ `token`).
+4. **D-07.** В таблице списка заявок не отображается технический id (только human-readable number). Для демонстрации "одного id" приходится открывать Network или SQL.
+5. **D-08.** Кириллица в описании заявки отображается как "?????" в PowerShell (проблема кодировки терминала, в браузере и pgAdmin корректно).
+
+Полный список дефектов с карточками: `docs/known-defects.md`.
 
 ## Документация проекта
 - [Заявка на тему](./docs/project-proposal.md)
@@ -108,7 +178,10 @@ UI: http://localhost:5173
 - [Контракт API](./docs/api-contract.md)
 - [Матрица ролей и доступов](./docs/role-matrix.md)
 - [Архитектура](./docs/architecture.md)
-- [Чеклист приёмки](./docs/acceptance-check.md)
+- [Чеклист приёмки ЛР12](./docs/acceptance-check.md)
 - [Известные дефекты](./docs/known-defects.md)
 - [Чеклист предзащиты](./docs/predefense-check.md)
 - [Курсовая записка](./docs/kursovaya-zapiska.md)
+- [Отчёт ЛР11](./docs/reports/lab-11.md)
+- [Отчёт ЛР12](./docs/reports/lab-12.md)
+- [Отчёт ЛР13](./docs/reports/lab-13.md)
