@@ -69,3 +69,53 @@ export async function createRequest(body) {
         return { ok: false, status: 0, data: { error: 'Нет связи с сервером' } }
     }
 }
+
+// PATCH /api/requests/{id}/assignee
+export async function assignRequest(id, assigneeUserId) {
+    try {
+        const token = localStorage.getItem('token')
+        const response = await fetch(`${baseUrl}/api/requests/${id}/assignee`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ assigneeUserId })
+        })
+
+        const data = await readBody(response)
+
+        if (!response.ok) {
+            return { ok: false, status: response.status, data: data || {} }
+        }
+
+        return { ok: true, status: response.status, data }
+    } catch (error) {
+        return { ok: false, status: 0, data: { error: 'Нет связи с сервером' } }
+    }
+}
+
+// PATCH /api/requests/{id}/status
+export async function changeStatus(id, status) {
+    try {
+        const token = localStorage.getItem('token')
+        const response = await fetch(`${baseUrl}/api/requests/${id}/status`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ status })
+        })
+
+        const data = await readBody(response)
+
+        if (!response.ok) {
+            return { ok: false, status: response.status, data: data || {} }
+        }
+
+        return { ok: true, status: response.status, data }
+    } catch (error) {
+        return { ok: false, status: 0, data: { error: 'Нет связи с сервером' } }
+    }
+}
