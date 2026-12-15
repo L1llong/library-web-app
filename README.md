@@ -100,10 +100,6 @@ UI: http://localhost:5173
 - Формат ответов: RFC 7807 ProblemDetails.
 - Маппинг: NotFoundException → 404, BadRequestException → 400, ConflictException → 409.
 
-## Известные ограничения
-1. **D-01.** Кнопки "Назначить исполнителя" и "Сменить статус" отсутствуют в UI — операции выполняются через Postman/Swagger. Обход: PATCH /api/requests/{id}/assignee и PATCH /api/requests/{id}/status.
-2. **D-02.** После создания заявки список не обновляется автоматически — нужно обновить страницу (F5).
-3. **D-03.** Нет кнопки "Выйти" — нужно очистить localStorage вручную (DevTools → Application → Local storage → удалить ключ `token`).
 
 ## Документация проекта
 - [Заявка на тему](./docs/project-proposal.md)

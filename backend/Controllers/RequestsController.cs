@@ -55,6 +55,12 @@ public class RequestsController : ControllerBase
     [HttpPatch("{id:int}/assignee")]
     public IActionResult Assign(int id, [FromBody] AssigneeRequest dto)
     {
+        var userRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+        if (userRole != "Librarian")
+        {
+            return Forbid(); // 403 Forbidden
+        }
+
         var result = _requestService.Assign(id, dto);
         return Ok(result);
     }
