@@ -39,13 +39,13 @@ INSERT INTO book_requests (number, title, description, book_id, status, created_
 INSERT INTO book_requests (number, title, description, book_id, status, created_by_user_id, assignee_user_id, created_at, updated_at) VALUES
     ('REQ-2026-002', 'Выдача: Преступление и наказание',
      'Для семинара по русской классике, срок до конца недели',
-     2, 'InProgress', 2, 3, NOW(), NOW());
+     2, 'InProgress', 2, 2, NOW(), NOW());
 
 -- Closed: заявка выполнена, исполнитель был
 INSERT INTO book_requests (number, title, description, book_id, status, created_by_user_id, assignee_user_id, created_at, updated_at) VALUES
     ('REQ-2026-003', 'Выдача: Мастер и Маргарита',
      'Читаю в рамках читательского клуба, верну в срок',
-     3, 'Closed', 1, 3, NOW(), NOW());
+     3, 'Closed', 1, 2, NOW(), NOW());
 
 -- Cancelled: читатель отменил сам, исполнитель мог не назначаться
 INSERT INTO book_requests (number, title, description, book_id, status, created_by_user_id, assignee_user_id, created_at, updated_at) VALUES
