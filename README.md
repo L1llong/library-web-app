@@ -31,6 +31,7 @@
 Создайте БД в PostgreSQL:
 
 ```
+psql -U postgres -c "DROP DATABASE IF EXISTS bibliocontrol;"
 psql -U postgres -c "CREATE DATABASE bibliocontrol;"
 ```
 
@@ -44,7 +45,12 @@ dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Da
 dotnet user-secrets set "Jwt:Secret" "ThisIsAVeryLongSecretKeyForJWT2026LibraryWebApp!"
 
 # Применение миграций и запуск
+dotnet restore
 dotnet ef database update
+
+# Заполнение БД учебными данными (пользователи, книги, заявки)
+psql -U postgres -d bibliocontrol -f ../db/seed.sql
+
 dotnet run
 ```
 
