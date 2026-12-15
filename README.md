@@ -12,56 +12,92 @@
 - **База данных:** PostgreSQL 16+ (EF Core)
 - **Аутентификация:** JWT (Bearer Token)
 
-## Быстрый старт и Учебные учётки (ЛР11)
+## Предварительные требования
+- PostgreSQL 16+ запущен локально (порт 5432)
+- .NET 11 SDK
+- Node.js 18+
 
-Для демонстрации работы системы используйте следующие тестовые аккаунты:
+## Учебные учётки
 
 | Роль             | Логин        | Пароль      | Возможности                                                              |
 | :--------------- | :----------- | :---------- | :----------------------------------------------------------------------- |
 | **Библиотекарь** | `dispatcher` | `Passw0rd!` | Создание заявок, назначение исполнителей, управление всеми статусами     |
 | **Читатель**     | `engineer`   | `Passw0rd!` | Просмотр заявок, изменение статуса ТОЛЬКО своих заявок (где он назначен) |
 
-### Запуск Backend
+## Развёртывание
+
+### 1. База данных
+
+Создайте БД в PostgreSQL:
+
+```
+psql -U postgres -c "CREATE DATABASE bibliocontrol;"
+```
+
+### 2. Backend
+
 ```
 cd backend
-dotnet restore
-dotnet ef database update # Применить миграции (включая password_hash)
-dotnet run # API: http://localhost:5000
+
+# Настройка секретов (не коммитятся в Git)
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=bibliocontrol;Username=postgres;Password=ВАШ_ПАРОЛЬ"
+dotnet user-secrets set "Jwt:Secret" "ThisIsAVeryLongSecretKeyForJWT2026LibraryWebApp!"
+
+# Применение миграций и запуск
+dotnet ef database update
+dotnet run
 ```
 
+API: http://localhost:5000  
+Swagger: http://localhost:5000/swagger
 
-> **Важно:** Секрет JWT хранится в User Secrets. Для локального запуска убедитесь, что он установлен:
-> `dotnet user-secrets set "Jwt:Secret" "ThisIsAVeryLongSecretKeyForJWT2026LibraryWebApp!"`
+### 3. Frontend
 
-### Запуск Frontend
+Создайте файл `frontend/.env` (он в `.gitignore`, не коммитится):
+
+```
+VITE_API_BASE_URL=http://localhost:5000
+VITE_USE_MOCK=false
+```
+
+Затем:
+
 ```
 cd frontend
 npm install
-npm run dev # UI: http://localhost:5173
+npm run dev
 ```
 
-## Проверочный сценарий (ЛР12)
+UI: http://localhost:5173
 
-1. Войти как dispatcher на http://localhost:5173/login.
+## Проверочный сценарий
+
+1. Открыть http://localhost:5173/login, войти как `dispatcher` / `Passw0rd!`.
 2. Перейти на "Создать заявку", заполнить форму, нажать "Создать заявку".
-3. Записать id из ответа (например, id=9, number=REQ-2026-009).
-4. Проверить id в Network (POST /api/requests → 201).
-5. Проверить id в SQL: `SELECT * FROM book_requests WHERE id = 9;`
-6. Назначить engineer через Postman: PATCH /api/requests/9/assignee, body: {"assigneeUserId": 2}.
-7. Войти как engineer, сменить статус: PATCH /api/requests/9/status, body: {"status": "InProgress"}.
-8. Перезапустить API — запись сохраняется.
+3. Записать id из ответа (например, id=12, number=REQ-2026-012).
+4. В DevTools → Network: POST /api/requests → 201, в теле ответа id=12.
+5. В psql: `SELECT * FROM book_requests WHERE id = 12;` — та же запись.
+6. Назначить исполнителя (Postman): PATCH /api/requests/12/assignee, body: `{"assigneeUserId": 2}`, Authorization: Bearer токен dispatcher.
+7. Выйти, войти как `engineer` / `Passw0rd!`.
+8. Сменить статус (Postman): PATCH /api/requests/12/status, body: `{"status": "InProgress"}`, Authorization: Bearer токен engineer.
+9. Перезапустить backend (Ctrl+C, затем `dotnet run`) — запись сохраняется со статусом InProgress.
 
-## Безопасность (ЛР11)
+## Безопасность
 - **Аутентификация:** JWT-токены в заголовке Authorization.
 - **Авторизация:** Проверка ролей (Librarian/Reader) и владения объектом (assigneeUserId) на сервере.
 - **Пароли:** Хэширование через ASP.NET Identity PasswordHasher. В БД хранится только хэш.
-- **XSS:** Пользовательский контент выводится через текстовую интерполяцию Vue ({{ }}), HTML-теги экранируются.
-- **CORS:** Настроен для разрешения запросов только с домена фронтенда.
+- **XSS:** Пользовательский контент выводится через текстовую интерполяцию Vue (`{{ }}`), HTML-теги экранируются.
+- **CORS:** Разрешён конкретный origin http://localhost:5173.
 
-## Известные ограничения (ЛР12)
-- Кнопки "Назначить исполнителя" и "Сменить статус" отсутствуют в UI — операции выполняются через Postman/Swagger.
-- После создания заявки список не обновляется автоматически — нужно обновить страницу (F5).
-- Нет кнопки "Выйти" — нужно очистить localStorage вручную.
+## Обработка исключений
+- Централизованная через `UseExceptionHandler` в Program.cs.
+- Формат ответов: RFC 7807 ProblemDetails.
+- Маппинг: NotFoundException → 404, BadRequestException → 400, ConflictException → 409.
+
+## Известные ограничения
+1. **D-01.** Кнопки "Назначить исполнителя" и "Сменить статус" отсутствуют в UI — операции выполняются через Postman/Swagger. Обход: PATCH /api/requests/{id}/assignee и PATCH /api/requests/{id}/status.
+2. **D-02.** После создания заявки список не обновляется автоматически — нужно обновить страницу (F5).
+3. **D-03.** Нет кнопки "Выйти" — нужно очистить localStorage вручную (DevTools → Application → Local storage → удалить ключ `token`).
 
 ## Документация проекта
 - [Заявка на тему](./docs/project-proposal.md)
@@ -70,8 +106,7 @@ npm run dev # UI: http://localhost:5173
 - [Контракт API](./docs/api-contract.md)
 - [Матрица ролей и доступов](./docs/role-matrix.md)
 - [Архитектура](./docs/architecture.md)
-- [Чеклист приёмки ЛР12](./docs/acceptance-check.md)
+- [Чеклист приёмки](./docs/acceptance-check.md)
 - [Известные дефекты](./docs/known-defects.md)
-- [Отчёт ЛР11](./docs/reports/lab-11.md)
-- [Отчёт ЛР12](./docs/reports/lab-12.md)
-
+- [Чеклист предзащиты](./docs/predefense-check.md)
+- [Курсовая записка](./docs/kursovaya-zapiska.md)
