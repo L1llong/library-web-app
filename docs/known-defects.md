@@ -38,6 +38,18 @@
   - Чистый клон → миграции → seed.sql → SELECT users → 2 строки → вход работает
 - **Статус:** закрыт (15.12.2026)
 
+### D-11. Engineer мог назначать исполнителя через PATCH /assignee
+- **Шаги / ожидали / получили:**
+  - Шаги: войти как engineer, выполнить PATCH /api/requests/{id}/assignee
+  - Ожидали: 403 Forbidden
+  - Получили: 200 OK, исполнитель назначен
+- **Причина и исправление:**
+  - Причина: в методе Assign контроллера не было проверки роли, только [Authorize]
+  - Исправление: добавлена проверка `if (userRole != "Librarian") return Forbid()` в RequestsController.Assign
+- **Повторная проверка:**
+  - engineer → PATCH /assignee → 403 Forbidden
+  - dispatcher → PATCH /assignee → 200 OK
+- **Статус:** закрыт (15.12.2026)
 ---
 
 ## Открытые
