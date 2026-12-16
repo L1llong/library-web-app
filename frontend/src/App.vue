@@ -1,21 +1,34 @@
 <script setup>
 import AppHeader from './components/AppHeader.vue'
+import Toast from './components/Toast.vue'
 </script>
 
 <template>
-  <div>
-    <AppHeader />
-    <router-view />
-  </div>
+  <AppHeader />
+  <main class="app-main">
+    <router-view v-slot="{ Component }">
+      <Transition name="page" mode="out-in">
+        <component :is="Component" />
+      </Transition>
+    </router-view>
+  </main>
+  <Toast />
 </template>
 
-<style>
-#app {
-  font-family: Avenir, Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-align: center;
-  color: #2c3e50;
-  margin-top: 20px;
+<style scoped>
+.app-main {
+  min-height: 100vh;
+  padding-top: var(--header-h);
+}
+
+.page-enter-active,
+.page-leave-active {
+  transition: opacity var(--transition), transform var(--transition);
+}
+
+.page-enter-from,
+.page-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
 }
 </style>

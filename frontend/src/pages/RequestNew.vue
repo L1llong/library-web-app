@@ -1,166 +1,181 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { createRequest } from '../api/requests.js'
+import BookPicker from '../components/BookPicker.vue'
+import Spinner from '../components/Spinner.vue'
+import { getCurrentUser, ROLES } from '../auth.js'
+import { getErrorMessage, extractFieldErrors, isAuthError, HTTP } from '../errors.js'
+import { toast } from '../toast.js'
+
+// Границы валидации (дублируют серверные правила)
+const TITLE_MIN = 5
+const TITLE_MAX = 80
+const DESCRIPTION_MIN = 10
+const DESCRIPTION_MAX = 500
 
 const router = useRouter()
 
-const form = ref({
-  title: '',
-  bookId: 0,
-  description: ''
-})
-
-const errors = ref({
-  title: '',
-  bookId: '',
-  description: ''
-})
-
+const form = ref({ title: '', bookId: '', description: '' })
+const errors = ref({ title: '', bookId: '', description: '' })
 const submitError = ref('')
 const isSubmitting = ref(false)
+const pickerOpen = ref(false)
 
-const clearErrors = () => {
+// По ТЗ Manager заявки не создаёт
+const canCreate = computed(() => getCurrentUser()?.role !== ROLES.MANAGER)
+
+function clearErrors() {
   errors.value = { title: '', bookId: '', description: '' }
   submitError.value = ''
 }
 
-const validate = () => {
+function validate() {
   clearErrors()
 
-  const title = form.value.title.trim()
-  if (title.length < 5 || title.length > 80) {
-    errors.value.title = 'Тема: от 5 до 80 символов'
+  const titleLength = form.value.title.trim().length
+  if (titleLength < TITLE_MIN || titleLength > TITLE_MAX) {
+    errors.value.title = `Название: от ${TITLE_MIN} до ${TITLE_MAX} символов`
   }
 
+  // Пустое поле number даёт '' — это тоже ошибка
   const bookId = form.value.bookId
   if (!Number.isInteger(bookId) || bookId <= 0) {
     errors.value.bookId = 'ID книги: целое число больше нуля'
   }
 
-  const description = form.value.description.trim()
-  if (description.length < 10 || description.length > 500) {
-    errors.value.description = 'Описание: от 10 до 500 символов'
+  const descriptionLength = form.value.description.trim().length
+  if (descriptionLength < DESCRIPTION_MIN || descriptionLength > DESCRIPTION_MAX) {
+    errors.value.description = `Описание: от ${DESCRIPTION_MIN} до ${DESCRIPTION_MAX} символов`
   }
 
   return !errors.value.title && !errors.value.bookId && !errors.value.description
 }
 
-const onCreate = async () => {
-  if (isSubmitting.value) {
-    return
+// Выбор книги в BookPicker: подставляем id, а пустое название — заполняем
+function onBookPicked(book) {
+  form.value.bookId = book.id
+  errors.value.bookId = ''
+  if (!form.value.title.trim()) {
+    form.value.title = book.title
+    errors.value.title = ''
   }
+}
 
-  if (!validate()) {
-    return
-  }
+async function onCreate() {
+  if (isSubmitting.value || !canCreate.value) return
+  if (!validate()) return
 
   isSubmitting.value = true
-  submitError.value = ''
-
   const result = await createRequest({
     title: form.value.title.trim(),
     bookId: form.value.bookId,
     description: form.value.description.trim()
   })
-
   isSubmitting.value = false
 
   if (!result.ok) {
-    if (result.status === 401) {
+    if (isAuthError(result.status)) {
       router.push({ path: '/login', query: { reason: 'auth' } })
       return
-    } else if (result.status === 403) {
-      submitError.value = 'Нет прав для создания заявки. Требуется роль Librarian.'
-    } else if (result.status === 400) {
-      submitError.value = 'Проверьте поля формы.'
-      if (result.data?.title) errors.value.title = result.data.title
-      if (result.data?.description) errors.value.description = result.data.description
-    } else if (result.status === 500) {
-      submitError.value = 'Сервер не смог обработать запрос. Попробуйте позже.'
-    } else if (result.status === 0) {
-      submitError.value = 'Нет связи с сервером. Проверьте, что backend запущен.'
-    } else {
-      submitError.value = `Ошибка ${result.status}: ${result.data?.error || 'Неизвестная ошибка'}`
     }
+
+    if (result.status === HTTP.BAD_REQUEST) {
+      // Ошибки валидации раскладываем под поля
+      const fieldErrors = extractFieldErrors(result.data)
+      Object.assign(errors.value, fieldErrors)
+      submitError.value = Object.keys(fieldErrors).length
+        ? 'Проверьте поля формы.'
+        : getErrorMessage(result.status, result.data)
+      return
+    }
+
+    // 403, 404, 409, 500, 0 — общее сообщение над формой
+    submitError.value = getErrorMessage(result.status, result.data)
     return
   }
 
-  form.value = { title: '', bookId: 0, description: '' }
-  clearErrors()
+  toast.success('Заявка создана')
   router.push('/')
 }
 </script>
 
 <template>
-  <main>
-    <h2>Создание заявки на выдачу книги</h2>
+  <div class="container narrow">
+    <h1 class="page-title head">Создание заявки на выдачу книги</h1>
 
-    <p v-if="submitError" class="error">
-      {{ submitError }}
-    </p>
+    <form class="card form fade-in" novalidate @submit.prevent="onCreate">
+      <div v-if="!canCreate" class="alert alert-warning">
+        Заведующий заявки не создаёт: эта роль назначает исполнителей и меняет статусы.
+      </div>
+      <div v-if="submitError" class="alert alert-error" role="alert">{{ submitError }}</div>
 
-    <form @submit.prevent="onCreate">
-      <label for="title">
-        Название книги (5–80 символов)
-        <input id="title" v-model="form.title" name="title" autofocus />
+      <label class="field">
+        <span class="field-label">Название книги ({{ TITLE_MIN }}–{{ TITLE_MAX }} символов)</span>
+        <input v-model="form.title" class="input" :class="{ 'is-invalid': errors.title }" name="title" autofocus />
+        <p v-if="errors.title" class="field-error">{{ errors.title }}</p>
       </label>
-      <p v-if="errors.title" class="error">
-        {{ errors.title }}
-      </p>
 
-      <label for="bookId">
-        ID книги (справочник)
-        <input id="bookId" v-model.number="form.bookId" name="bookId" type="number" min="1" />
+      <div class="field">
+        <label class="field-label" for="bookId">ID книги</label>
+        <div class="book-row">
+          <input id="bookId" v-model.number="form.bookId" class="input" :class="{ 'is-invalid': errors.bookId }"
+            name="bookId" type="number" min="1" step="1" />
+          <button type="button" class="btn btn-secondary" @click="pickerOpen = true">Выбрать книгу</button>
+        </div>
+        <p v-if="errors.bookId" class="field-error">{{ errors.bookId }}</p>
+        <p v-else class="field-hint">
+          Номер книги из справочника. Пока справочник не подключён к серверу — выберите книгу кнопкой справа.
+        </p>
+      </div>
+
+      <label class="field">
+        <span class="field-label">Описание / комментарий ({{ DESCRIPTION_MIN }}–{{ DESCRIPTION_MAX }} символов)</span>
+        <textarea v-model="form.description" class="input" :class="{ 'is-invalid': errors.description }"
+          name="description" rows="5" />
+        <p v-if="errors.description" class="field-error">{{ errors.description }}</p>
       </label>
-      <p v-if="errors.bookId" class="error">
-        {{ errors.bookId }}
-      </p>
 
-      <label for="description">
-        Описание / комментарий (10–500 символов)
-        <textarea id="description" v-model="form.description" name="description" rows="4"></textarea>
-      </label>
-      <p v-if="errors.description" class="error">
-        {{ errors.description }}
-      </p>
-
-      <button type="submit" :disabled="isSubmitting">
-        {{ isSubmitting ? 'Создаём…' : 'Создать заявку' }}
-      </button>
+      <div class="actions">
+        <router-link to="/" class="btn btn-ghost">Отмена</router-link>
+        <button type="submit" class="btn btn-primary" :disabled="isSubmitting || !canCreate">
+          <Spinner v-if="isSubmitting" :size="16" />
+          {{ isSubmitting ? 'Создаём…' : 'Создать заявку' }}
+        </button>
+      </div>
     </form>
-  </main>
+
+    <BookPicker v-model="pickerOpen" :selected-id="Number.isInteger(form.bookId) ? form.bookId : null"
+      @select="onBookPicked" />
+  </div>
 </template>
 
 <style scoped>
-.error {
-  color: #c0392b;
-  margin: 4px 0 12px;
-  font-size: 14px;
+.narrow {
+  max-width: 720px;
 }
 
-form label {
-  display: block;
-  margin-bottom: 6px;
+.head {
+  margin-bottom: 20px;
 }
 
-form input,
-form textarea {
-  display: block;
-  width: 100%;
-  padding: 8px;
-  margin-top: 5px;
-  box-sizing: border-box;
+.form {
+  padding: 28px;
 }
 
-form button {
-  margin-top: 10px;
-  padding: 10px 20px;
-  cursor: pointer;
+.book-row {
+  display: flex;
+  gap: 10px;
 }
 
-form button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
+.book-row .input {
+  flex: 1;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
 }
 </style>

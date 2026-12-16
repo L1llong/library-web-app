@@ -1,0 +1,416 @@
+/* ==========================================================================
+   Общие стили АИС «БиблиоКонтроль»
+   Палитры переключаются атрибутом data-theme на <html>:
+     reading-room   — «Читальный зал» (по умолчанию)
+     old-binding    — «Старый переплёт»
+     blue-notebook  — «Синяя тетрадь»
+   Компоненты используют только переменные, поэтому смена палитры
+   не требует правок в .vue-файлах.
+   ========================================================================== */
+
+/* ---------- Общие токены (не зависят от палитры) ---------- */
+:root {
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Размеры каркаса */
+  --header-h: 64px;
+  --container-max: 1280px;
+  --page-gutter: 24px;
+
+  /* Скругления */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  /* Анимации */
+  --transition: 180ms ease;
+  --transition-slow: 280ms ease;
+
+  /* Слои */
+  --z-header: 100;
+  --z-modal: 200;
+  --z-toast: 300;
+
+  /* Семантические цвета (одинаковы во всех палитрах) */
+  --danger: #c0392b;
+  --danger-bg: #fdecea;
+  --danger-border: #f5c6c0;
+  --warning-bg: #fff4cc;
+  --warning-fg: #7a5b00;
+  --warning-border: #f1dc8a;
+  --success: #1f8a4c;
+  --success-bg: #e3f5ea;
+
+  /* Бейджи статусов: New — голубой, InProgress — жёлтый, Closed — зелёный, Cancelled — серый */
+  --status-new-bg: #dcefff;
+  --status-new-fg: #0a58a8;
+  --status-progress-bg: #fff1b8;
+  --status-progress-fg: #7a5800;
+  --status-closed-bg: #d9f3e3;
+  --status-closed-fg: #17663a;
+  --status-cancelled-bg: #e6e8eb;
+  --status-cancelled-fg: #4b5563;
+}
+
+/* ---------- Палитра 1: «Читальный зал» (по умолчанию) ---------- */
+:root,
+:root[data-theme='reading-room'] {
+  --bg: #f6f1e7;
+  --surface: #fffdf8;
+  --surface-alt: #f1ebdd;
+  --border: #e5ddcc;
+  --text: #25302c;
+  --text-muted: #6b766f;
+  --primary: #2f6f5e;
+  --primary-hover: #265a4c;
+  --primary-soft: #e0efe9;
+  --on-primary: #ffffff;
+  --gradient-from: #2f6f5e;
+  --gradient-to: #6fa08f;
+  --shadow-color: 40 50 45;
+}
+
+/* ---------- Палитра 2: «Старый переплёт» ---------- */
+:root[data-theme='old-binding'] {
+  --bg: #f3ebe2;
+  --surface: #fffaf4;
+  --surface-alt: #ede1d3;
+  --border: #e2d3c2;
+  --text: #3a2a24;
+  --text-muted: #7b6a60;
+  --primary: #8a3b3b;
+  --primary-hover: #712f2f;
+  --primary-soft: #f3e1df;
+  --on-primary: #ffffff;
+  --gradient-from: #6e2c2c;
+  --gradient-to: #b5774f;
+  --shadow-color: 70 40 30;
+}
+
+/* ---------- Палитра 3: «Синяя тетрадь» ---------- */
+:root[data-theme='blue-notebook'] {
+  --bg: #eef2f8;
+  --surface: #ffffff;
+  --surface-alt: #e4eaf5;
+  --border: #d9e1f0;
+  --text: #1d2640;
+  --text-muted: #667292;
+  --primary: #2f5bd0;
+  --primary-hover: #2449ab;
+  --primary-soft: #e1e9fb;
+  --on-primary: #ffffff;
+  --gradient-from: #2447a8;
+  --gradient-to: #5f8cf0;
+  --shadow-color: 30 45 90;
+}
+
+/* Тени строятся от цвета палитры, поэтому объявлены после неё */
+:root {
+  --shadow-sm: 0 1px 2px rgb(var(--shadow-color) / 0.08);
+  --shadow-md: 0 6px 20px rgb(var(--shadow-color) / 0.1);
+  --shadow-lg: 0 18px 48px rgb(var(--shadow-color) / 0.2);
+}
+
+/* ---------- База ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background var(--transition-slow), color var(--transition-slow);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.25;
+}
+
+a {
+  color: var(--primary);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Каркас страницы ---------- */
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 32px var(--page-gutter) 48px;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 20px;
+}
+
+.page-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-radius: var(--radius-pill);
+}
+
+/* ---------- Карточка ---------- */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.fade-in {
+  animation: fade-in-up 420ms ease both;
+}
+
+/* ---------- Кнопки ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  transition: background var(--transition), border-color var(--transition),
+    box-shadow var(--transition), transform var(--transition), opacity var(--transition);
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  color: var(--on-primary);
+  background: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-secondary {
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-alt);
+}
+
+.btn-danger {
+  color: #fff;
+  background: var(--danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #a53125;
+}
+
+.btn-ghost {
+  color: var(--text-muted);
+  background: transparent;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--surface-alt);
+}
+
+.btn-sm {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  border-radius: var(--radius-sm);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* ---------- Формы ---------- */
+.field {
+  display: block;
+  margin-bottom: 18px;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.field-hint {
+  margin: 6px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.field-error {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--danger);
+}
+
+.input {
+  display: block;
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.input:hover {
+  border-color: var(--text-muted);
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.input.is-invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-bg);
+}
+
+textarea.input {
+  resize: vertical;
+  min-height: 110px;
+}
+
+/* ---------- Плашки сообщений ---------- */
+.alert {
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  font-size: 0.92rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+}
+
+.alert-warning {
+  color: var(--warning-fg);
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+}
+
+.alert-error {
+  color: var(--danger);
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+}
+
+/* ---------- Анимации ---------- */
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+/* Уважаем системную настройку «уменьшить движение» */
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Ноутбук 1366x768 ---------- */
+@media (max-width: 1440px) {
+  :root {
+    --page-gutter: 20px;
+  }
+
+  .container {
+    padding-top: 24px;
+  }
+}
