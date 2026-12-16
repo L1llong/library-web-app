@@ -8,7 +8,6 @@ import { getCurrentUser, ROLES } from '../auth.js'
 import { getErrorMessage, extractFieldErrors, isAuthError, HTTP } from '../errors.js'
 import { toast } from '../toast.js'
 
-// Границы валидации (дублируют серверные правила)
 const TITLE_MIN = 5
 const TITLE_MAX = 80
 const DESCRIPTION_MIN = 10
@@ -22,7 +21,6 @@ const submitError = ref('')
 const isSubmitting = ref(false)
 const pickerOpen = ref(false)
 
-// По ТЗ Manager заявки не создаёт
 const canCreate = computed(() => getCurrentUser()?.role !== ROLES.MANAGER)
 
 function clearErrors() {
@@ -38,10 +36,9 @@ function validate() {
     errors.value.title = `Название: от ${TITLE_MIN} до ${TITLE_MAX} символов`
   }
 
-  // Пустое поле number даёт '' — это тоже ошибка
   const bookId = form.value.bookId
   if (!Number.isInteger(bookId) || bookId <= 0) {
-    errors.value.bookId = 'ID книги: целое число больше нуля'
+    errors.value.bookId = 'Выберите книгу из справочника'
   }
 
   const descriptionLength = form.value.description.trim().length
@@ -52,14 +49,12 @@ function validate() {
   return !errors.value.title && !errors.value.bookId && !errors.value.description
 }
 
-// Выбор книги в BookPicker: подставляем id, а пустое название — заполняем
+// При выборе книги: подставляем id и название
 function onBookPicked(book) {
   form.value.bookId = book.id
+  form.value.title = book.title
   errors.value.bookId = ''
-  if (!form.value.title.trim()) {
-    form.value.title = book.title
-    errors.value.title = ''
-  }
+  errors.value.title = ''
 }
 
 async function onCreate() {
@@ -81,7 +76,6 @@ async function onCreate() {
     }
 
     if (result.status === HTTP.BAD_REQUEST) {
-      // Ошибки валидации раскладываем под поля
       const fieldErrors = extractFieldErrors(result.data)
       Object.assign(errors.value, fieldErrors)
       submitError.value = Object.keys(fieldErrors).length
@@ -90,7 +84,6 @@ async function onCreate() {
       return
     }
 
-    // 403, 404, 409, 500, 0 — общее сообщение над формой
     submitError.value = getErrorMessage(result.status, result.data)
     return
   }
@@ -110,29 +103,39 @@ async function onCreate() {
       </div>
       <div v-if="submitError" class="alert alert-error" role="alert">{{ submitError }}</div>
 
-      <label class="field">
-        <span class="field-label">Название книги ({{ TITLE_MIN }}–{{ TITLE_MAX }} символов)</span>
-        <input v-model="form.title" class="input" :class="{ 'is-invalid': errors.title }" name="title" autofocus />
-        <p v-if="errors.title" class="field-error">{{ errors.title }}</p>
-      </label>
-
+      <!-- Поле 1: Книга (название + кнопка выбора) -->
       <div class="field">
-        <label class="field-label" for="bookId">ID книги</label>
+        <label class="field-label">Книга</label>
         <div class="book-row">
-          <input id="bookId" v-model.number="form.bookId" class="input" :class="{ 'is-invalid': errors.bookId }"
-            name="bookId" type="number" min="1" step="1" />
-          <button type="button" class="btn btn-secondary" @click="pickerOpen = true">Выбрать книгу</button>
+          <input
+            v-model="form.title"
+            class="input book-title-input"
+            :class="{ 'is-invalid': errors.title || errors.bookId }"
+            readonly
+            placeholder="Нажмите «Выбрать книгу»"
+          />
+          <button type="button" class="btn btn-secondary" @click="pickerOpen = true">
+            Выбрать книгу
+          </button>
         </div>
         <p v-if="errors.bookId" class="field-error">{{ errors.bookId }}</p>
+        <p v-else-if="errors.title" class="field-error">{{ errors.title }}</p>
         <p v-else class="field-hint">
-          Номер книги из справочника. Пока справочник не подключён к серверу — выберите книгу кнопкой справа.
+          {{ form.bookId ? `Выбрано: ID ${form.bookId}` : 'Книга выбирается из справочника' }}
         </p>
       </div>
 
+      <!-- Поле 2: Описание -->
       <label class="field">
         <span class="field-label">Описание / комментарий ({{ DESCRIPTION_MIN }}–{{ DESCRIPTION_MAX }} символов)</span>
-        <textarea v-model="form.description" class="input" :class="{ 'is-invalid': errors.description }"
-          name="description" rows="5" />
+        <textarea
+          v-model="form.description"
+          class="input"
+          :class="{ 'is-invalid': errors.description }"
+          name="description"
+          rows="5"
+          placeholder="Например: нужна для курсовой по литературе XIX века"
+        />
         <p v-if="errors.description" class="field-error">{{ errors.description }}</p>
       </label>
 
@@ -145,8 +148,11 @@ async function onCreate() {
       </div>
     </form>
 
-    <BookPicker v-model="pickerOpen" :selected-id="Number.isInteger(form.bookId) ? form.bookId : null"
-      @select="onBookPicked" />
+    <BookPicker
+      v-model="pickerOpen"
+      :selected-id="Number.isInteger(form.bookId) ? form.bookId : null"
+      @select="onBookPicked"
+    />
   </div>
 </template>
 
@@ -168,8 +174,10 @@ async function onCreate() {
   gap: 10px;
 }
 
-.book-row .input {
+.book-title-input {
   flex: 1;
+  background: var(--surface-alt);
+  cursor: not-allowed;
 }
 
 .actions {
