@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209105429_SyncDescriptionLengthAndAuthor";
+    public override string LastMigrationId => "20261219051141_AddRoleAndStatusReferences";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -119,11 +119,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(50)")
                     .HasColumnName("number");
 
-                b.Property<string>("Status")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("status");
+                b.Property<int>("StatusId")
+                    .HasColumnType("integer")
+                    .HasColumnName("status_id");
 
                 b.Property<string>("Title")
                     .IsRequired()
@@ -151,10 +149,72 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasDatabaseName("ix_book_requests_number");
 
-                b.ToTable("book_requests", t =>
-                    {
-                        t.HasCheckConstraint("CK_book_requests_status", "status IN ('New', 'InProgress', 'Closed', 'Cancelled')");
-                    });
+                b.HasIndex("StatusId")
+                    .HasDatabaseName("ix_book_requests_status_id");
+
+                b.ToTable("book_requests");
+            });
+
+        modelBuilder.Entity("backend.Models.Role", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("code");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("name");
+
+                b.HasKey("Id")
+                    .HasName("pk_roles");
+
+                b.HasIndex("Code")
+                    .IsUnique()
+                    .HasDatabaseName("ix_roles_code");
+
+                b.ToTable("roles");
+            });
+
+        modelBuilder.Entity("backend.Models.Status", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("code");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("name");
+
+                b.HasKey("Id")
+                    .HasName("pk_statuses");
+
+                b.HasIndex("Code")
+                    .IsUnique()
+                    .HasDatabaseName("ix_statuses_code");
+
+                b.ToTable("statuses");
             });
 
         modelBuilder.Entity("backend.Models.User", b =>
@@ -178,11 +238,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(255)")
                     .HasColumnName("password_hash");
 
-                b.Property<string>("Role")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("role");
+                b.Property<int>("RoleId")
+                    .HasColumnType("integer")
+                    .HasColumnName("role_id");
 
                 b.HasKey("Id")
                     .HasName("pk_users");
@@ -190,6 +248,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Login")
                     .IsUnique()
                     .HasDatabaseName("ix_users_login");
+
+                b.HasIndex("RoleId")
+                    .HasDatabaseName("ix_users_role_id");
 
                 b.ToTable("users");
             });
@@ -216,11 +277,42 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasConstraintName("fk_book_requests_users_created_by_user_id");
 
+                b.HasOne("backend.Models.Status", "Status")
+                    .WithMany("Requests")
+                    .HasForeignKey("StatusId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_book_requests_statuses_status_id");
+
                 b.Navigation("AssigneeUser");
 
                 b.Navigation("Book");
 
                 b.Navigation("CreatedByUser");
+
+                b.Navigation("Status");
+            });
+
+        modelBuilder.Entity("backend.Models.User", b =>
+            {
+                b.HasOne("backend.Models.Role", "Role")
+                    .WithMany("Users")
+                    .HasForeignKey("RoleId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_users_roles_role_id");
+
+                b.Navigation("Role");
+            });
+
+        modelBuilder.Entity("backend.Models.Role", b =>
+            {
+                b.Navigation("Users");
+            });
+
+        modelBuilder.Entity("backend.Models.Status", b =>
+            {
+                b.Navigation("Requests");
             });
 #pragma warning restore 612, 618
     }

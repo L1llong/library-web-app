@@ -8,18 +8,43 @@ public class AppDbContext : DbContext
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
 
     public DbSet<User> Users { get; set; }
+    public DbSet<Role> Roles { get; set; }
+    public DbSet<Status> Statuses { get; set; }
     public DbSet<Book> Books { get; set; }
     public DbSet<Request> Requests { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Role>(entity =>
+        {
+            entity.ToTable("roles");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Code).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
+            entity.HasIndex(e => e.Code).IsUnique();
+        });
+
+        modelBuilder.Entity<Status>(entity =>
+        {
+            entity.ToTable("statuses");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Code).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
+            entity.HasIndex(e => e.Code).IsUnique();
+        });
+
         modelBuilder.Entity<User>(entity =>
         {
             entity.ToTable("users");
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Login).IsRequired().HasMaxLength(100);
             entity.HasIndex(e => e.Login).IsUnique();
-            entity.Property(e => e.Role).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.RoleId).IsRequired();
+
+            entity.HasOne(e => e.Role)
+                  .WithMany(e => e.Users)
+                  .HasForeignKey(e => e.RoleId)
+                  .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Book>(entity =>
@@ -44,10 +69,14 @@ public class AppDbContext : DbContext
             entity.HasIndex(e => e.Number).IsUnique();
             entity.Property(e => e.Title).IsRequired().HasMaxLength(200);
             entity.Property(e => e.Description).IsRequired().HasMaxLength(1000);
-            entity.Property(e => e.Status).IsRequired().HasMaxLength(50);
-            entity.HasCheckConstraint("CK_book_requests_status", "status IN ('New', 'InProgress', 'Closed', 'Cancelled')");
+            entity.Property(e => e.StatusId).IsRequired();
             entity.Property(e => e.CreatedAt).IsRequired();
             entity.Property(e => e.UpdatedAt).IsRequired();
+
+            entity.HasOne(e => e.Status)
+                  .WithMany(e => e.Requests)
+                  .HasForeignKey(e => e.StatusId)
+                  .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne(e => e.Book)
                   .WithMany()

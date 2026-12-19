@@ -9,9 +9,10 @@ public class User
     [MaxLength(50)]
     public string Login { get; set; } = string.Empty;
     
-    [MaxLength(20)]
-    public string Role { get; set; } = string.Empty;
-    
+    public int RoleId { get; set; }
+
     [MaxLength(255)]
     public string PasswordHash { get; set; } = string.Empty;
+
+    public Role? Role { get; set; }
 }

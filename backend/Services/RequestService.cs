@@ -2,12 +2,12 @@ using backend.Data;
 using backend.Dtos;
 using backend.Exceptions;
 using backend.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services;
 
 public class RequestService : IRequestService
 {
-    // Данные теперь в PostgreSQL, а не в памяти.
     private readonly AppDbContext _db;
 
     public RequestService(AppDbContext db)
@@ -15,26 +15,33 @@ public class RequestService : IRequestService
         _db = db;
     }
 
-    // Допустимые статусы процесса (совпадают с ЛР1/ЛР2)
     private static readonly string[] AllowedStatuses = { "New", "InProgress", "Closed", "Cancelled" };
 
     public List<RequestResponse> GetAll()
     {
-        // Сначала материализуем запрос к БД, потом маппим в DTO
-        return _db.Requests.ToList().Select(Map).ToList();
+        return _db.Requests.Include(r => r.Status).ToList().Select(Map).ToList();
     }
 
     public RequestResponse GetById(int id)
     {
-        var item = _db.Requests.FirstOrDefault(r => r.Id == id);
+        var item = _db.Requests
+            .Include(r => r.Status)
+            .FirstOrDefault(r => r.Id == id);
         if (item == null)
         {
             throw new NotFoundException($"Заявка с id={id} не найдена");
         }
         return Map(item);
     }
+
     public RequestResponse Create(CreateRequestRequest dto, int currentUserId)
     {
+        var newStatus = _db.Statuses.FirstOrDefault(s => s.Code == "New");
+        if (newStatus == null)
+        {
+            throw new InvalidOperationException("Статус New не найден в справочнике");
+        }
+
         var now = DateTime.UtcNow;
         var request = new Request
         {
@@ -42,7 +49,8 @@ public class RequestService : IRequestService
             Title = dto.Title.Trim(),
             BookId = dto.BookId,
             Description = dto.Description.Trim(),
-            Status = "New",
+            StatusId = newStatus.Id,
+            Status = newStatus,
             CreatedByUserId = currentUserId,
             AssigneeUserId = null,
             CreatedAt = now,
@@ -60,7 +68,9 @@ public class RequestService : IRequestService
 
     public RequestResponse Assign(int id, AssigneeRequest dto)
     {
-        var request = _db.Requests.FirstOrDefault(r => r.Id == id);
+        var request = _db.Requests
+            .Include(r => r.Status)
+            .FirstOrDefault(r => r.Id == id);
         if (request == null)
         {
             throw new NotFoundException();
@@ -75,7 +85,9 @@ public class RequestService : IRequestService
 
     public RequestResponse ChangeStatus(int id, StatusRequest dto)
     {
-        var request = _db.Requests.FirstOrDefault(r => r.Id == id);
+        var request = _db.Requests
+            .Include(r => r.Status)
+            .FirstOrDefault(r => r.Id == id);
         if (request == null)
         {
             throw new NotFoundException();
@@ -86,13 +98,19 @@ public class RequestService : IRequestService
             throw new BadRequestException($"Недопустимый статус: {dto.Status}");
         }
 
-        // Бизнес-правило: нельзя перевести в InProgress без исполнителя
         if (dto.Status == "InProgress" && request.AssigneeUserId == null)
         {
             throw new ConflictException("Нельзя перевести заявку в работу без назначенного исполнителя");
         }
 
-        request.Status = dto.Status;
+        var status = _db.Statuses.FirstOrDefault(s => s.Code == dto.Status);
+        if (status == null)
+        {
+            throw new BadRequestException($"Недопустимый статус: {dto.Status}");
+        }
+
+        request.StatusId = status.Id;
+        request.Status = status;
         request.UpdatedAt = DateTime.UtcNow;
         _db.SaveChanges();
 
@@ -106,7 +124,7 @@ public class RequestService : IRequestService
         Title = r.Title,
         BookId = r.BookId,
         Description = r.Description,
-        Status = r.Status,
+        Status = r.Status?.Code ?? string.Empty,
         AssigneeUserId = r.AssigneeUserId
     };
 }

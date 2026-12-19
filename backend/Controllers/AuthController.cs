@@ -3,6 +3,7 @@ using backend.Dtos;
 using backend.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -16,7 +17,7 @@ public class AuthController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly IConfiguration _config;
-private readonly PasswordHasher<object> _hasher;
+    private readonly PasswordHasher<object> _hasher;
 
     public AuthController(AppDbContext db, IConfiguration config)
     {
@@ -34,7 +35,9 @@ private readonly PasswordHasher<object> _hasher;
             return BadRequest(new { message = "Login and password are required" });
         }
 
-        var user = _db.Users.FirstOrDefault(u => u.Login == request.Login);
+        var user = _db.Users
+            .Include(u => u.Role)
+            .FirstOrDefault(u => u.Login == request.Login);
 
         if (user == null)
         {
@@ -54,7 +57,7 @@ private readonly PasswordHasher<object> _hasher;
         {
             Id = user.Id,
             Login = user.Login,
-            Role = user.Role,
+            Role = user.Role?.Code ?? string.Empty,
             Token = token
         });
     }
@@ -64,12 +67,13 @@ private readonly PasswordHasher<object> _hasher;
         var secret = _config["Jwt:Secret"]!;
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        var roleCode = user.Role?.Code ?? string.Empty;
 
         var claims = new[]
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.Login),
-            new Claim(ClaimTypes.Role, user.Role)
+            new Claim(ClaimTypes.Role, roleCode)
         };
 
         var token = new JwtSecurityToken(

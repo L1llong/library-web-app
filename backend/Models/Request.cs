@@ -12,7 +12,7 @@ public class Request
     public string Description { get; set; } = string.Empty;
     
     public int BookId { get; set; }
-    public string Status { get; set; } = "New";
+    public int StatusId { get; set; }
     public int CreatedByUserId { get; set; }
     public int? AssigneeUserId { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -20,6 +20,7 @@ public class Request
 
     // Навигационные свойства для EF Core
     public Book? Book { get; set; }
+    public Status? Status { get; set; }
     public User? CreatedByUser { get; set; }
     public User? AssigneeUser { get; set; }
 }
